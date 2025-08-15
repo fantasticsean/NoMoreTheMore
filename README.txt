@@ -1,0 +1,1 @@
+GitHub Pages 업로드: 새 리포 생성 → 모든 파일 업로드 → Settings > Pages > Branch: main, /(root) → 저장 후 표시된 URL 접속.

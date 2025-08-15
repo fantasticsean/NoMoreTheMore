@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+<title>No More The More</title>
+<meta name="theme-color" content="#2266ff">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#0f1115;
+    --panel:#171a21;
+    --panel-2:#1e2230;
+    --text:#e9eef7;
+    --muted:#98a2b3;
+    --good:#22c55e;
+    --bad:#ef4444;
+    --hole:#0c0f14;
+    --team:#2266ff; /* default: Shinhan */
+    --bonus:#f5b301;
+    --bomb:#ff4d4d;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:system-ui, -apple-system, Segoe UI, Roboto, Noto Sans KR, Apple SD Gothic Neo, sans-serif}
+  .wrap{max-width:720px;margin:0 auto;padding:16px 16px 28px}
+  header{display:flex;align-items:center;gap:12px}
+  .badge{width:12px;height:12px;border-radius:50%;background:var(--team);box-shadow:0 0 12px var(--team)}
+  h1{font-size:20px;margin:0}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid #22283a;border-radius:14px;padding:14px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .hole{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:radial-gradient(120% 90% at 50% 100%, #0000 0 54%, #0009 56%, #000c 60%), var(--hole);border:1px solid #0c1322}
+  .mole{position:absolute;left:50%;bottom:-60%;transform:translateX(-50%);width:74%;max-width:220px;transition:bottom 90ms ease-out;touch-action:none}
+  .mole.up{bottom:0%}
+  .mole .body{position:relative;width:100%;aspect-ratio:1;border-radius:50% 50% 20% 20% / 40% 40% 30% 30%;background:#2a2f3b;border:2px solid #121622;display:flex;align-items:center;justify-content:center}
+  .mole .card{position:absolute;inset:auto 12% 12% 12%;height:36%;border-radius:8px;background:#0a0a0a;border:1px solid #3a3a3a;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 10px #0008}
+  .mole .card span{font-weight:700;letter-spacing:.3px;color:#f5f5f5;font-size:clamp(10px,3.3vw,14px)}
+
+  .mole.bonus .body{background:linear-gradient(180deg,#3a2f1a,#2a210f); border-color:#6b4e00}
+  .mole.bonus .card{background:#1b1400; border-color:#6b4e00}
+  .mole.bonus::after{content:'★ BONUS +3'; position:absolute; top:-6px; left:50%; transform:translate(-50%,-50%); font-weight:800; font-size:12px; color:var(--bonus); text-shadow:0 2px 6px #000}
+  .mole.bomb .body{background:linear-gradient(180deg,#3a1a1a,#2a0f0f); border-color:#5a1111}
+  .mole.bomb .card{background:#1a0000; border-color:#5a1111}
+  .mole.bomb::after{content:'💣 BOMB'; position:absolute; top:-6px; left:50%; transform:translate(-50%,-50%); font-weight:900; font-size:12px; color:var(--bomb); text-shadow:0 2px 6px #000}
+
+  .hud{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .hud .block{background:#0f1422;border:1px solid #1a2236;border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:space-between}
+  .label{font-size:12px;color:var(--muted)}
+  .val{font-weight:700}
+  .lives{display:flex;gap:6px}
+  .heart{width:16px;height:16px;display:inline-block;transform:translateY(1px)}
+  .heart::before,.heart::after{content:"";position:absolute;width:8px;height:12px;background:var(--bad);border-radius:8px 8px 0 0;transform:rotate(-45deg);left:6px;top:4px;box-shadow:0 0 6px #0007}
+  .heart::after{left:2px;transform:rotate(45deg)}
+  .heart.off::before,.heart.off::after{background:#3a3a3a;box-shadow:none;opacity:.55}
+  .controls{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+  button{flex:1;border:1px solid #26314f;background:linear-gradient(180deg,#212a45,#1a2034);color:#e8effc;padding:12px 14px;border-radius:12px;font-weight:700;font-size:15px}
+  button.primary{border-color:var(--team);box-shadow:0 0 12px #000 inset, 0 0 12px var(--team);background:linear-gradient(180deg, color-mix(in hsl, var(--team) 22%, #25305a), #151a2b)}
+  button:active{transform:translateY(1px)}
+  .team-select{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .team{border:2px solid transparent;border-radius:12px;padding:8px;text-align:center;font-weight:800;background:#0f1422;border-color:#1a2236;display:flex;align-items:center;justify-content:center;gap:8px}
+  .team img{width:36px;height:36px;object-fit:contain;border-radius:8px}
+  .muted{color:var(--muted);font-size:12px}
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#101522;border:1px solid #1e2740;color:#e6edff;padding:10px 14px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s}
+  .toast.show{opacity:1}
+  .records{margin-top:10px}
+  .record-item{display:flex;justify-content:space-between;gap:10px;padding:10px;border:1px dashed #283250;border-radius:10px;margin-top:8px}
+  .pill{padding:2px 8px;border-radius:999px;border:1px solid #2a3350;background:#11162a}
+  .center{display:flex;align-items:center;justify-content:center}
+  .big{font-size:18px;font-weight:800}
+
+  .splash{position:fixed;inset:0;background:#0f1115;display:flex;align-items:center;justify-content:center;z-index:1000;cursor:pointer}
+  .splash::before{content:"";position:absolute;inset:0;background:url('title.jpg') center/cover no-repeat;opacity:.9}
+  .splash .touch{position:relative;z-index:2;margin-top:52vh;display:inline-block;padding:10px 16px;border-radius:999px;border:1px solid #1a2236;background:rgba(0,0,0,.55);color:#e9eef7;font-weight:900;letter-spacing:.5px}
+  .splash .hint{position:relative;z-index:2;margin-top:8px;color:#c9d4ff;font-size:12px;text-shadow:0 2px 4px #000}
+
+  .between{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:900}
+  .between .box{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid #22283a;border-radius:16px;padding:18px;max-width:480px;margin:0 16px;text-align:center}
+</style>
+</head>
+<body>
+<div class="splash" id="splash">
+  <div class="touch">Touch to start</div>
+  <div class="hint">탭하면 팀 선택 화면으로 이동합니다</div>
+</div>
+
+<div class="wrap" style="display:none" id="app">
+  <header>
+    <div class="badge"></div>
+    <h1>No More The More</h1>
+  </header>
+
+  <section id="screen-setup" class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+      <div>
+        <div class="label">팀 선택</div>
+        <div class="big">“신한카드” 또는 “카카오페이”</div>
+      </div>
+      <div class="pill">라운드 10초 • LIFE 3</div>
+    </div>
+    <div class="team-select" style="margin-top:12px">
+      <button class="team" data-team="shinhan"><img src="shinhan.png" alt=""><span>신한카드 팀</span></button>
+      <button class="team" data-team="kakaopay"><img src="kakao.png" alt=""><span>카카오페이 팀</span></button>
+    </div>
+    <div class="muted" style="margin-top:10px">
+      규칙: 일반 +1점, ★보너스 +3점, 💣폭탄은 터치 시 LIFE -1 (점수 없음).  
+      놓쳐서 내려가면 LIFE가 줄어듭니다. 라운드 종료 후에는 **Next**를 눌러 다음 라운드로 이동합니다.
+    </div>
+  </section>
+
+  <section id="screen-hud" class="card" style="display:none">
+    <div class="hud">
+      <div class="block"><span class="label">팀</span><span class="val" id="hud-team">-</span></div>
+      <div class="block"><span class="label">라운드</span><span class="val" id="hud-round">1</span></div>
+      <div class="block"><span class="label">점수</span><span class="val" id="hud-score">0</span></div>
+      <div class="block"><span class="label">남은 시간</span><span class="val" id="hud-time">10.0</span></div>
+    </div>
+    <div class="block" style="margin-top:8px;justify-content:flex-start;gap:10px">
+      <span class="label">LIFE</span>
+      <div class="lives" id="hud-lives"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="controls">
+      <button id="btn-pause">일시정지</button>
+      <button id="btn-quit">그만하기</button>
+    </div>
+  </section>
+
+  <div class="between" id="between">
+    <div class="box">
+      <div class="big">라운드 클리어!</div>
+      <div class="muted" style="margin-top:6px">다음 라운드로 이동하려면 아래 버튼을 누르세요.</div>
+      <div class="controls" style="margin-top:10px">
+        <button class="primary" id="btn-next">Next 라운드</button>
+        <button id="btn-quit2">그만하기</button>
+      </div>
+    </div>
+  </div>
+
+  <section id="screen-result" class="card" style="display:none">
+    <div class="center" style="gap:12px"><div class="big">게임 종료</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+      <div class="block"><span class="label">팀</span><span class="val" id="res-team">-</span></div>
+      <div class="block"><span class="label">클리어 라운드</span><span class="val" id="res-rounds">0</span></div>
+      <div class="block"><span class="label">총 점수</span><span class="val" id="res-score">0</span></div>
+      <div class="block"><span class="label">최고 라운드</span><span class="val" id="res-best">0</span></div>
+    </div>
+    <div class="controls">
+      <button class="primary" id="btn-retry">다시하기</button>
+      <button id="btn-to-setup">처음으로</button>
+      <button id="btn-share">랭킹 공유 링크</button>
+      <button id="btn-copy">링크 복사</button>
+    </div>
+    <div class="records">
+      <div class="label" style="margin-top:6px">기록 (영구 저장)</div>
+      <div id="records-list"></div>
+      <div class="controls" style="margin-top:8px">
+        <button id="btn-export">기록 내보내기</button>
+        <button id="btn-clear">기록 삭제</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="toast" class="toast">복사했어요!</div>
+
+<script>
+(function(){
+  const qs = s=>document.querySelector(s);
+  const qsa = s=>Array.from(document.querySelectorAll(s));
+  const $splash = qs('#splash');
+  const $app = qs('#app');
+  const $setup = qs('#screen-setup');
+  const $hud = qs('#screen-hud');
+  const $result = qs('#screen-result');
+  const $between = qs('#between');
+  const $grid = qs('#grid');
+  const $team = qs('#hud-team');
+  const $round = qs('#hud-round');
+  const $score = qs('#hud-score');
+  const $time = qs('#hud-time');
+  const $lives = qs('#hud-lives');
+  const $badge = document.querySelector('.badge');
+  const $resTeam = qs('#res-team');
+  const $resRounds = qs('#res-rounds');
+  const $resScore = qs('#res-score');
+  const $resBest = qs('#res-best');
+  const $recordsList = qs('#records-list');
+  const toast = qs('#toast');
+
+  const LS_KEY = 'nmtm_records_v1';
+
+  const TEAM = {
+    shinhan: {name:'신한카드', color:'#2266ff'},
+    kakaopay: {name:'카카오페이', color:'#FFD400'}
+  };
+
+  let state = {
+    teamKey:null,
+    teamName:'-',
+    round:1,
+    score:0,
+    timeLeft:10.0,
+    lives:3,
+    playing:false,
+    paused:false,
+    timers:{spawn:null, tick:null},
+    upTimeouts:new Set(),
+    roundJustCleared:false,
+  };
+
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', ()=>{
+      navigator.serviceWorker.register('./sw.js');
+    });
+  }
+
+  // Web Audio SFX
+  let audioCtx = null;
+  function ensureAudioCtx(){ if(!audioCtx){ const AC = window.AudioContext || window.webkitAudioContext; audioCtx = new AC(); } }
+  function playTone({type='square', freq=440, duration=0.12, gain=0.12, glideTo=null}){
+    ensureAudioCtx();
+    const t0 = audioCtx.currentTime, osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, t0);
+    if(glideTo){ osc.frequency.exponentialRampToValueAtTime(glideTo, t0+duration*0.9); }
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(gain, t0+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0+duration);
+    osc.connect(g).connect(audioCtx.destination); osc.start(t0); osc.stop(t0+duration+0.02);
+  }
+  const SFX = {
+    hit(){ playTone({type:'square', freq:880, glideTo:660, duration:0.08, gain:0.15}); },
+    bonus(){ playTone({type:'triangle', freq:980, glideTo:1400, duration:0.18, gain:0.14}); },
+    miss(){ playTone({type:'sawtooth', freq:180, duration:0.09, gain:0.12}); setTimeout(()=>playTone({type:'sawtooth', freq:150, duration:0.09, gain:0.12}), 90); },
+    bomb(){ playTone({type:'square', freq:260, glideTo:90, duration:0.22, gain:0.16}); },
+    round(){ playTone({type:'triangle', freq:520, glideTo:880, duration:0.18, gain:0.12}); },
+    over(){ playTone({type:'square', freq:420, glideTo:140, duration:0.28, gain:0.14}); }
+  };
+
+  // Title → team select
+  $splash.addEventListener('pointerdown', ()=>{
+    $splash.style.display='none'; $app.style.display='block'; ensureAudioCtx(); setScreen('setup');
+  }, {passive:true});
+
+  // Build grid
+  function buildGrid(){
+    $grid.innerHTML='';
+    for(let i=0;i<9;i++){
+      const hole = document.createElement('div'); hole.className='hole';
+      const mole = document.createElement('div'); mole.className='mole';
+      mole.innerHTML = `<div class="body"><div class="card"><span>The&nbsp;More</span></div></div>`;
+      mole.addEventListener('pointerdown', e=>{
+        if(!state.playing || state.paused) return;
+        if(mole.dataset.hit==='1') return;
+        mole.dataset.hit='1';
+        const type = mole.dataset.type || 'normal';
+        if(type==='bomb'){ registerBombHit(); }
+        else if(type==='bonus'){ state.score+=3; $score.textContent=state.score; try{SFX.bonus();}catch(e){}; if(navigator.vibrate) navigator.vibrate([30,40,30,40,60]); }
+        else { state.score+=1; $score.textContent=state.score; try{SFX.hit();}catch(e){}; if(navigator.vibrate) navigator.vibrate(50); }
+        mole.classList.remove('up'); clearTimeout(mole._dropTimer); mole._wasHit = true;
+      }, {passive:true});
+      hole.appendChild(mole); $grid.appendChild(hole);
+    }
+  }
+  buildGrid();
+
+  // Team selection
+  qsa('.team').forEach(btn=>btn.addEventListener('click', ()=>{ selectTeam(btn.dataset.team); startGame(); }));
+
+  function selectTeam(key){
+    const t = TEAM[key]; state.teamKey = key; state.teamName = t.name;
+    document.documentElement.style.setProperty('--team', t.color);
+    $badge.style.background = t.color; $badge.style.boxShadow = `0 0 14px ${t.color}`;
+  }
+
+  function resetRoundUI(){ $lives.innerHTML=''; for(let i=0;i<3;i++){ const h=document.createElement('i'); h.className='heart'; h.style.position='relative'; $lives.appendChild(h);} }
+  function setScreen(id){ $setup.style.display=(id==='setup')?'block':'none'; $hud.style.display=(id==='hud')?'block':'none'; $result.style.display=(id==='result')?'block':'none'; }
+
+  function startGame(){
+    state.round=1; state.score=0; state.playing=true; state.paused=false; state.roundJustCleared=false; ensureAudioCtx();
+    beginRound(); setScreen('hud');
+  }
+
+  function difficulty(r){
+    const up=Math.max(260, Math.round(900*Math.pow(0.92, r-1)));
+    const spawn=Math.max(200, Math.round(650*Math.pow(0.93, r-1)));
+    const atOnce=Math.min(1+Math.floor((r-1)/3),3);
+    const bonusP=Math.min(0.45, 0.12 + r*0.02);
+    const bombP=Math.min(0.30, 0.08 + r*0.015);
+    return {up,spawn,atOnce,bonusP,bombP};
+  }
+
+  function beginRound(){
+    state.timeLeft=10.0; state.lives=3;
+    $team.textContent=state.teamName; $round.textContent=state.round; $score.textContent=state.score; $time.textContent=state.timeLeft.toFixed(1);
+    resetRoundUI();
+    qsa('.mole').forEach(m=>{ m.classList.remove('up','bonus','bomb'); m.dataset.hit='0'; m._wasHit=false; m.dataset.type='normal'; });
+    clearTimers();
+    const cfg=difficulty(state.round);
+    state.timers.tick=setInterval(()=>{
+      if(state.paused) return;
+      state.timeLeft=Math.max(0, +(state.timeLeft-0.1).toFixed(1)); $time.textContent=state.timeLeft.toFixed(1);
+      if(state.timeLeft<=0){ clearTimers(); try{SFX.round();}catch(e){}; if(navigator.vibrate) navigator.vibrate(150); state.roundJustCleared=true; $between.style.display='flex'; }
+    },100);
+    state.timers.spawn=setInterval(()=>{ if(state.paused) return; const cfg2=difficulty(state.round); popMoles(cfg2.atOnce,cfg2.up,cfg2); }, cfg.spawn);
+  }
+
+  function chooseType(cfg){ const r=Math.random(); if(r<cfg.bombP) return 'bomb'; if(r<cfg.bombP+cfg.bonusP) return 'bonus'; return 'normal'; }
+
+  function popMoles(count, upTime, cfg){
+    const holes=qsa('.hole'); const available=holes.filter(h=>!h.querySelector('.mole').classList.contains('up')); if(available.length===0) return;
+    const chosen=[]; for(let i=0;i<Math.min(count,available.length); i++){ const idx=Math.floor(Math.random()*available.length); chosen.push(available.splice(idx,1)[0]); }
+    chosen.forEach(hole=>{
+      const m=hole.querySelector('.mole'); const type=chooseType(cfg); m.classList.remove('bonus','bomb'); m.dataset.type=type; if(type==='bonus') m.classList.add('bonus'); else if(type==='bomb') m.classList.add('bomb');
+      m.dataset.hit='0'; m._wasHit=false; m.classList.add('up');
+      m._dropTimer=setTimeout(()=>{ m.classList.remove('up'); if(!m._wasHit){ if(type!=='bomb') registerMiss(); } }, upTime);
+      state.upTimeouts.add(m._dropTimer);
+    });
+  }
+
+  function registerBombHit(){ const idx=3-state.lives; const heart=$lives.children[idx]; if(heart) heart.classList.add('off'); state.lives--; try{SFX.bomb();}catch(e){}; if(navigator.vibrate) navigator.vibrate([40,40,40,100]); if(state.lives<0){ gameOver(); } }
+  function registerMiss(){ const idx=3-state.lives; const heart=$lives.children[idx]; if(heart) heart.classList.add('off'); state.lives--; try{SFX.miss();}catch(e){}; if(navigator.vibrate) navigator.vibrate([30,50,30]); if(state.lives<0){ gameOver(); } }
+
+  // Next / Quit (between rounds)
+  qs('#btn-next').addEventListener('click', ()=>{ if(!state.roundJustCleared) return; $between.style.display='none'; state.round++; state.roundJustCleared=false; beginRound(); });
+  qs('#btn-quit2').addEventListener('click', ()=>{ if(state.playing) gameOver(); });
+
+  function gameOver(){
+    clearTimers(); state.playing=false;
+    const roundsCleared=state.round-1; $resTeam.textContent=state.teamName; $resRounds.textContent=roundsCleared; $resScore.textContent=state.score;
+    try{SFX.over();}catch(e){}; if(navigator.vibrate) navigator.vibrate(300);
+    const rec={team:state.teamName, rounds:roundsCleared, score:state.score, ts:Date.now()}; const arr=loadRecords(); arr.push(rec); saveRecords(arr);
+    const best=Math.max(0, ...arr.map(r=>r.rounds)); $resBest.textContent=best; renderRecords(arr); setScreen('result'); flash('기록을 저장했어요.'); buildShareData();
+  }
+
+  function clearTimers(){ if(state.timers.tick){ clearInterval(state.timers.tick); state.timers.tick=null; } if(state.timers.spawn){ clearInterval(state.timers.spawn); state.timers.spawn=null; } state.upTimeouts.forEach(t=>clearTimeout(t)); state.upTimeouts.clear(); }
+
+  // Share / Copy
+  let shareUrl=location.href.split('#')[0].split('?')[0];
+  function buildShareData(){ const p=new URLSearchParams(); p.set('team',state.teamName); p.set('rounds',qs('#res-rounds').textContent); p.set('score',qs('#res-score').textContent); shareUrl=`${location.origin}${location.pathname}?${p.toString()}`; return {title:'No More The More - 내 기록', text:`팀 ${state.teamName} · ${qs('#res-rounds').textContent}R · 점수 ${qs('#res-score').textContent}`, url:shareUrl}; }
+  qs('#btn-share').addEventListener('click', async ()=>{ const data=buildShareData(); if(navigator.share){ try{ await navigator.share(data); flash('공유했어요!'); }catch(e){} } else { await copyLink(); } });
+  async function copyLink(){ try{ await navigator.clipboard.writeText(shareUrl); flash('링크를 복사했어요!'); } catch(e){ const ta=document.createElement('textarea'); ta.value=shareUrl; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); flash('링크를 복사했어요!'); } }
+  qs('#btn-copy').addEventListener('click', copyLink);
+
+  // Pause/Resume & quit
+  qs('#btn-pause').addEventListener('click', ()=>{ if(!state.playing) return; state.paused=!state.paused; qs('#btn-pause').textContent=state.paused?'재개':'일시정지'; flash(state.paused?'일시정지':'재개'); });
+  qs('#btn-quit').addEventListener('click', ()=>{ if(!state.playing) return; gameOver(); });
+
+  // Result buttons
+  qs('#btn-retry').addEventListener('click', ()=>{ setScreen('setup'); if(!state.teamKey) state.teamKey='shinhan'; startGame(); });
+  qs('#btn-to-setup').addEventListener('click', ()=>{ setScreen('setup'); });
+
+  function loadRecords(){ try{ return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); }catch(e){ return []; } }
+  function saveRecords(arr){ localStorage.setItem(LS_KEY, JSON.stringify(arr)); }
+  function renderRecords(arr){
+    if(arr.length===0){ $recordsList.innerHTML = `<div class="muted">기록이 없습니다.</div>`; return; }
+    const items=[...arr].sort((a,b)=>b.ts-a.ts).slice(0,50).map(r=>{ const d=new Date(r.ts); const date=d.toLocaleString(); return `<div class="record-item"><div><div><strong>${r.team}</strong> · ${r.rounds}R</div><div class="muted" style="font-size:11px">${date}</div></div><div class="pill">점수 ${r.score}</div></div>`; }).join('');
+    $recordsList.innerHTML=items;
+  }
+  renderRecords(loadRecords());
+
+  // Toast
+  let toastTimer=null; function flash(msg){ toast.textContent=msg; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),1200); }
+  ['touchmove','wheel'].forEach(ev=>{ document.addEventListener(ev, e=>{ if(state.playing && !state.paused) e.preventDefault(); }, {passive:false}); });
+})();</script>
+</body>
+</html>
